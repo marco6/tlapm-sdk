@@ -23,7 +23,7 @@ jobs:
       release: latest/edge
       version-prefix: latest
     secrets:
-      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS_STAGING }}
+      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS }}
 
   stable:
     if: inputs.commit != ''
@@ -33,4 +33,4 @@ jobs:
       version-prefix: stable
       commit: ${{ inputs.commit }}
     secrets:
-      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS_STAGING }}
+      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS }}

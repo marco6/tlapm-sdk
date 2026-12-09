@@ -1,6 +1,5 @@
-# DORMANT: scheduled Renovate runs open PRs against the remote version
-# branch, which is not possible without push access. To re-enable, restore
-# the commented-out schedule below.
+# Manual-only. Dispatch this workflow to let Renovate open dependency-update
+# PRs against main; uncomment the schedule to run it on weekdays.
 
 name: Renovate
 
