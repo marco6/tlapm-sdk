@@ -1,11 +1,12 @@
 # Runtime dependencies that come from the Ubuntu archive.
 # apt is preconfigured (no recommends, no prompts) inside setup-base.
 #
-# z3: the SMT backend. Its dependencies bring libstdc++6 (also needed by the
-# packaged ls4). libgmp10 is required by the bundled Poly/ML runtime
+# The SDK ships TLAPM's bundled Z3, so only its shared-library dependency is
+# needed here: libstdc++6 (also required by the packaged ls4).
+# libgmp10 is required by the bundled Poly/ML runtime
 # (lib/tlapm/backends/Isabelle-install/poly) and is not in the base image.
 apt-get update
-apt-get install z3 libgmp10
+apt-get install libstdc++6 libgmp10
 
 # Put the SDK's bin directory on PATH system-wide. $SDK expands while this
 # hook runs, so the installation path is written out literally; \$PATH stays

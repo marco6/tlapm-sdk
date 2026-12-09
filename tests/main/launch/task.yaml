@@ -8,7 +8,6 @@ execute: |
   workshop info | grep -E 'status:\s+okay'
 
   workshop exec -- tlapm --version
-  workshop exec -- z3 -version
 
   # tlapm --config probes every backend it knows and prints a
   # `Name == "command"` line for each one found. Require the three this
