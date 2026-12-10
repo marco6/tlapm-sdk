@@ -12,20 +12,20 @@ license: BSD-2-Clause AND BSD-3-Clause AND LGPL-2.1-or-later AND MIT
 website: https://proofs.tlapl.us/
 source-code: https://github.com/marco6/tlapm-sdk
 issues: https://github.com/marco6/tlapm-sdk/issues
-# The base is declared on the platform instead of using top-level base and
-# build-base. craft-application still lists 26.04 as the development series:
-# it rejects a top-level `build-base: ubuntu@26.04` and only accepts
-# `ubuntu@devel`, which resolves to 27.04 and would build the SDK against the
-# wrong glibc and OCaml. The platform form pins the build base to 26.04 too.
-# Switch back to top-level base/build-base once craft-application drops 26.04
-# from its development bases.
-#
+base: ubuntu@26.04
+# build-base is deliberately not set: it defaults to base, which is what we
+# want, and setting it explicitly is rejected while craft-application still
+# lists 26.04 as its development series (it then only accepts
+# `ubuntu@devel`, which resolves to 27.04 and would build against the wrong
+# glibc and OCaml). craft-application skips that check when build-base is
+# absent.
+
 # The only supported platform. The OCaml and Poly/ML binaries are built
 # against Ubuntu 26.04's glibc and are not expected to run on older bases.
 platforms:
   amd64:
-    build-on: [ubuntu@26.04:amd64]
-    build-for: [ubuntu@26.04:amd64]
+    build-on: [amd64]
+    build-for: [amd64]
 
 parts:
   tlapm:
