@@ -102,9 +102,8 @@ The SDK builds TLAPM at the commit pinned in `VERSION`. Renovate moves that
 pin to the tip of upstream `main` whenever it advances. Upstream has no
 usable versioning scheme (every revision is tagged `1.60`), so the pin is a
 commit hash and every build appends the commit it was built from:
-`1.60.<12-hex commit>`. Commits on `main` upload to `1.60/edge` and
-`latest/edge`; commits on `stable` upload to `1.60/stable` and
-`latest/stable`.
+`1.60.<12-hex commit>`. Commits on `main` upload to `latest/edge`; commits
+on `stable` upload to `latest/stable`.
 
 | Component | Source | Notes |
 | --- | --- | --- |
