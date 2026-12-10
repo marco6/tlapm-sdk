@@ -1,8 +1,11 @@
+# Manual-only. Dispatch this workflow to let Renovate open dependency-update
+# PRs against main; uncomment the schedule to run it on weekdays.
+
 name: Renovate
 
 on:
-  schedule:
-    - cron: "0 4 * * 1-5"
+  # schedule:
+  #   - cron: "0 4 * * 1-5"
   workflow_dispatch:
 
 permissions:

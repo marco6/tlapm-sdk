@@ -1,0 +1,16 @@
+project: tlapm
+
+path: /home/ubuntu/project
+
+backends:
+  lxd:
+    systems:
+      - ubuntu-26.04:
+          username: ubuntu
+          vm: true
+
+suites:
+  main/:
+    summary: Test the TLAPM SDK inside a Workshop on the supported base
+    environment:
+      BASE/resolute: ubuntu@26.04
