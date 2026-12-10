@@ -14,8 +14,8 @@ execute: |
   workshop exec -- tlapm --cleanfp --strict IsaTest.tla >isa.log 2>&1
   grep -qE 'All [0-9]+ obligations? proved' isa.log
 
-  # A false theorem must fail: this catches a broken backend that reports
-  # success for anything (e.g. heaps that silently fail to load).
+  # A false theorem must fail; this catches a backend that reports success
+  # when its heap silently fails to load.
   workshop exec -- tee IsaFalse.tla >/dev/null <<'TLA'
   ---- MODULE IsaFalse ----
   EXTENDS TLAPS

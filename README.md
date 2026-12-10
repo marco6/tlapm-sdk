@@ -23,9 +23,8 @@ actions:
   prove: tlapm --cleanfp --strict Proof.tla
 ```
 
-`latest/stable` is the pinned, default channel; `latest/edge` follows
-upstream `main`. This demonstrates checking a TLA+ proof with the SDK's
-default backend workflow.
+`latest/stable` is the default channel. This demonstrates checking a TLA+
+proof with the SDK's default backend workflow.
 
 ---
 
@@ -99,17 +98,17 @@ This SDK doesn't define any slots.
 
 ## Dependency provenance
 
-The SDK builds TLAPM from upstream `main` by default. There is no committed
-pin: PR and nightly builds track `main`, the `latest` upload builds `main`,
-and the `stable` upload builds the commit passed to the workflow. Upstream
-has no usable versioning scheme (its `1.6.0-pre` tag is a moving prerelease
-marker), so the upload workflow sets the version prefix and appends the exact
-commit: `latest.<12-hex commit>` for rolling builds on `latest/edge` and
-`stable.<12-hex commit>` for pinned builds on `latest/stable`.
+The SDK builds TLAPM at the commit pinned in `VERSION`. Renovate moves that
+pin to the tip of upstream `main` whenever it advances. Upstream has no
+usable versioning scheme (every revision is tagged `1.60`), so the pin is a
+commit hash and every build appends the commit it was built from:
+`1.60.<12-hex commit>`. Commits on `main` upload to `1.60/edge` and
+`latest/edge`; commits on `stable` upload to `1.60/stable` and
+`latest/stable`.
 
 | Component | Source | Notes |
 | --- | --- | --- |
-| `tlapm` | `tlaplus/tlapm` source at `main` or the selected commit | Built during the SDK build with OCaml 5.4.0; also builds the optional `tlapm_lsp` language server |
+| `tlapm` | `tlaplus/tlapm` source at the commit in `VERSION` | Built during the SDK build with OCaml 5.4.0; also builds the optional `tlapm_lsp` language server |
 | OCaml toolchain | Ubuntu 26.04 archive (`ocaml` 5.4.0, `opam` 2.5.0) | TLAPM main needs OCaml >= 5.1; `ocaml-system` uses the archive compiler. `opam` resolves TLAPM's OCaml library dependencies at build time from the opam repository; these are not version-locked |
 | Dune | opam repository | TLAPM requires >= 3.15, so Dune is installed into the build switch from opam (the archive also ships `ocaml-dune` 3.20.2) |
 | Z3 | Bundled with TLAPM (`deps/z3`), downloaded from the Z3 5.4.1 GitHub release at build time | Installed into `lib/tlapm/backends/bin`, where TLAPM looks for it. The `setup-base` hook installs its runtime dependency, `libstdc++6` |

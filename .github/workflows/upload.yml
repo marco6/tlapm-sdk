@@ -1,101 +1,24 @@
-name: Build and Upload SDK
+name: Upload SDK
 
 on:
-  workflow_call:
-    inputs:
-      release:
-        description: "Store channel to publish to (latest/edge or latest/stable)"
-        required: true
-        type: string
-      version-prefix:
-        description: "Version prefix recorded in sdkcraft.yaml"
-        required: true
-        type: string
-      commit:
-        description: "tlapm commit (SHA or ref); empty builds main"
-        required: false
-        type: string
-        default: ''
-    secrets:
-      SDKCRAFT_STORE_CREDENTIALS:
-        required: true
+  push:
+    branches:
+      - main
+      - stable
+  workflow_dispatch:
 
-permissions:
-  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-and-upload:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          ref: main
-
-      - name: Select tlapm source
-        env:
-          COMMIT: ${{ inputs.commit }}
-          VERSION_PREFIX: ${{ inputs['version-prefix'] }}
-        run: |
-          set -euo pipefail
-          grep -qx "version: main" sdkcraft.yaml
-          sed -i "s|^version: main$|version: $VERSION_PREFIX|" sdkcraft.yaml
-
-          if [ -n "$COMMIT" ]; then
-            if [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
-              sha=$COMMIT
-            else
-              sha=$(curl -fsSL -H "Accept: application/vnd.github+json" \
-                "https://api.github.com/repos/tlaplus/tlapm/commits/$COMMIT" \
-                | python3 -c 'import json, sys; print(json.load(sys.stdin)["sha"])')
-            fi
-            if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "Could not resolve a 40-hex tlapm commit (got '$sha')" >&2
-              exit 1
-            fi
-            grep -qx "    source-branch: main" sdkcraft.yaml
-            sed -i "s|^    source-branch: main$|    source-commit: $sha|" sdkcraft.yaml
-            echo "Building tlapm commit $sha"
-          else
-            grep -qx "    source-branch: main" sdkcraft.yaml
-            echo "Building tlapm main"
-          fi
-
-      - name: Install LXD
-        uses: canonical/setup-lxd@8c6a87bfb56aa48f3fb9b830baa18562d8bfd4ee # v1
-        with:
-          channel: 6/stable
-
-      - name: Install sdkcraft
-        uses: nick-fields/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3.0.2
-        with:
-          max_attempts: 3
-          retry_wait_seconds: 60
-          timeout_minutes: 10
-          command: sudo snap install sdkcraft --edge --classic
-
-      - name: Pack SDK
-        uses: nick-fields/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3.0.2
-        with:
-          max_attempts: 3
-          retry_wait_seconds: 60
-          timeout_minutes: 120
-          command: sdkcraft --verbose pack --build-for amd64
-
-      - name: Run tests
-        run: |
-          if [ -f tests/spread.yaml ]; then
-            lxc profile device set default root size=20GiB
-            sdkcraft --verbose test
-          else
-            echo "No tests/spread.yaml found - skipping."
-          fi
-
-      - name: Upload SDK
-        env:
-          RELEASE: ${{ inputs.release }}
-          SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS }}
-        run: |
-          set -euo pipefail
-          for sdk in *.sdk; do
-            sdkcraft --verbose upload "$sdk" --release "$RELEASE"
-          done
+  upload:
+    uses: canonical/sdkcraft-actions/.github/workflows/upload.yml@main
+    with:
+      platforms: '["amd64"]'
+      track: "1.60"
+      risk: ${{ github.ref_name == 'stable' && 'stable' || 'edge' }}
+      promote-to-latest: true
+      runs-on: '["ubuntu-latest"]'
+    secrets:
+      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS }}

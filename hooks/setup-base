@@ -1,17 +1,12 @@
-# Runtime dependencies that come from the Ubuntu archive.
-# apt is preconfigured (no recommends, no prompts) inside setup-base.
-#
-# The SDK ships TLAPM's bundled Z3, so only its shared-library dependency is
-# needed here: libstdc++6 (also required by the packaged ls4).
-# libgmp10 is required by the bundled Poly/ML runtime
-# (lib/tlapm/backends/Isabelle-install/poly) and is not in the base image.
+# Runtime libraries from the Ubuntu archive: libstdc++6 for the bundled Z3
+# (and ls4), libgmp10 for the bundled Poly/ML runtime. apt needs no flags;
+# it is configured non-interactive and without recommends.
 apt-get update
 apt-get install libstdc++6 libgmp10
 
-# Put the SDK's bin directory on PATH system-wide. $SDK expands while this
-# hook runs, so the installation path is written out literally; \$PATH stays
-# literal for the login shell to expand. setup-base runs again on every
-# workshop refresh, keeping the path current.
+# Put the SDK's bin directory on PATH for login shells. Write the path
+# literally ($SDK); keep \$PATH unexpanded for the shell. This hook reruns on
+# every refresh, so the path stays current.
 cat <<EOF > /etc/profile.d/tlapm.sh
 export PATH="$SDK/bin:\$PATH"
 EOF

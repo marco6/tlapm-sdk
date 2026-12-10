@@ -3,6 +3,24 @@
   "extends": [
     "config:recommended"
   ],
+  "enabledManagers": [
+    "custom.regex"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^VERSION$/"
+      ],
+      "matchStrings": [
+        "(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "depNameTemplate": "tlaplus/tlapm",
+      "packageNameTemplate": "https://github.com/tlaplus/tlapm",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    }
+  ],
   "dependencyDashboard": true,
   "automerge": false,
   "baseBranchPatterns": [
