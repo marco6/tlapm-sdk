@@ -56,13 +56,20 @@ parts:
       - fonts-dejavu-core
     override-build: |
       set -eu
-      : "${CRAFT_PROJECT_VERSION:?CRAFT_PROJECT_VERSION is not set}"
 
       cd "$CRAFT_PART_SRC"
       # Upstream has no usable versioning scheme (the rolling 1.6.0-pre tag
       # moves), so tag every SDK revision with the exact tlapm commit it was
       # built from.
-      craftctl set version="${CRAFT_PROJECT_VERSION}.$(git rev-parse --short=12 HEAD)"
+      #
+      # The prefix is the project's version (main, or the latest/stable prefix
+      # the upload workflow writes). It must be read with `craftctl get`:
+      # CRAFT_PROJECT_VERSION is only substituted into the YAML when the
+      # project is rendered, so it is not in the build environment, and the
+      # ${VAR:?} form is not substituted at render time at all.
+      VERSION_PREFIX=$(craftctl get version)
+      : "${VERSION_PREFIX:?project version prefix is empty}"
+      craftctl set version="${VERSION_PREFIX}.$(git rev-parse --short=12 HEAD)"
 
       # Upstream's default build downloads its pinned Z3 binary (deps/z3)
       # and installs it into the backend path where tlapm looks for it.
