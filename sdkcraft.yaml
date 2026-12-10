@@ -1,5 +1,5 @@
 name: tlapm
-version: main
+version: "1.60"
 adopt-info: tlapm
 title: TLAPM
 summary: TLA+ Proof Manager for checking TLA+ proofs
@@ -13,12 +13,10 @@ website: https://proofs.tlapl.us/
 source-code: https://github.com/marco6/tlapm-sdk
 issues: https://github.com/marco6/tlapm-sdk/issues
 base: ubuntu@26.04
-# build-base is deliberately not set: it defaults to base, which is what we
-# want, and setting it explicitly is rejected while craft-application still
-# lists 26.04 as its development series (it then only accepts
-# `ubuntu@devel`, which resolves to 27.04 and would build against the wrong
-# glibc and OCaml). craft-application skips that check when build-base is
-# absent.
+# build-base is deliberately not set: it defaults to base. Setting it to
+# `ubuntu@26.04` is rejected while craft-application treats 26.04 as a
+# development series, and the alternative it accepts, `ubuntu@devel`, is
+# 27.04.
 
 # The only supported platform. The OCaml and Poly/ML binaries are built
 # against Ubuntu 26.04's glibc and are not expected to run on older bases.
@@ -30,11 +28,21 @@ platforms:
 parts:
   tlapm:
     plugin: nil
-    # main is the default. The upload workflow replaces this branch with a
-    # source-commit when a specific tlapm revision is requested.
     source: https://github.com/tlaplus/tlapm.git
     source-type: git
     source-branch: main
+    override-pull: |
+      set -eu
+
+      craftctl default
+
+      cd "$CRAFT_PART_SRC"
+      # VERSION pins the upstream commit to build. Renovate moves the pin to
+      # the tip of upstream main; a full history is pulled above, so the
+      # commit is always available.
+      VERSION=$(cat "$CRAFT_PROJECT_DIR/VERSION")
+      : "${VERSION:?VERSION file is empty}"
+      git -c advice.detachedHead=false checkout --detach "$VERSION"
     build-packages:
       - build-essential
       - gawk
@@ -58,15 +66,15 @@ parts:
       set -eu
 
       cd "$CRAFT_PART_SRC"
-      # Upstream has no usable versioning scheme (the rolling 1.6.0-pre tag
-      # moves), so tag every SDK revision with the exact tlapm commit it was
-      # built from.
+      # Upstream tags every revision as 1.60, so the commit is the only
+      # thing that distinguishes builds. Tag every SDK revision with its
+      # exact tlapm commit.
       #
-      # The prefix is the project's version (main, or the latest/stable prefix
-      # the upload workflow writes). It must be read with `craftctl get`:
-      # CRAFT_PROJECT_VERSION is only substituted into the YAML when the
-      # project is rendered, so it is not in the build environment, and the
-      # ${VAR:?} form is not substituted at render time at all.
+      # The prefix is the project's `version` (1.60). It must be read with
+      # `craftctl get`: CRAFT_PROJECT_VERSION is only substituted into the
+      # YAML when the project is rendered, so it is not in the build
+      # environment, and the ${VAR:?} form is not substituted at render time
+      # at all.
       VERSION_PREFIX=$(craftctl get version)
       : "${VERSION_PREFIX:?project version prefix is empty}"
       craftctl set version="${VERSION_PREFIX}.$(git rev-parse --short=12 HEAD)"
