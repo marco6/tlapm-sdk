@@ -16,9 +16,8 @@ jobs:
     uses: canonical/sdkcraft-actions/.github/workflows/upload.yml@main
     with:
       platforms: '["amd64"]'
-      track: "1.60"
+      track: "latest"
       risk: ${{ github.ref_name == 'stable' && 'stable' || 'edge' }}
-      promote-to-latest: true
       runs-on: '["ubuntu-latest"]'
     secrets:
       SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS }}
