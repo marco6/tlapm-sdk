@@ -5,13 +5,13 @@ prepare: |
   workshop launch
 
 execute: |
-  workshop info | grep -E 'status:\s+okay'
+  # A healthy workshop reports status "ready".
+  workshop info | grep -E '^status:[[:space:]]+ready[[:space:]]*$'
 
   workshop exec -- tlapm --version
 
-  # tlapm --config probes every backend it knows and prints a
-  # `Name == "command"` line for each one found. Require the three this
-  # SDK ships; optional solvers (CVC4, ...) are expected to be absent.
+  # tlapm --config prints `Name == "command"` for each backend it finds;
+  # require the three shipped here. Optional solvers are not checked.
   workshop exec -- tlapm --config >config.log 2>&1
   grep -qF 'Isabelle ==' config.log
   grep -qF 'zenon ==' config.log

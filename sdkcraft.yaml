@@ -13,13 +13,10 @@ website: https://proofs.tlapl.us/
 source-code: https://github.com/marco6/tlapm-sdk
 issues: https://github.com/marco6/tlapm-sdk/issues
 base: ubuntu@26.04
-# build-base is deliberately not set: it defaults to base. Setting it to
-# `ubuntu@26.04` is rejected while craft-application treats 26.04 as a
-# development series, and the alternative it accepts, `ubuntu@devel`, is
-# 27.04.
+# build-base defaults to base. craft-application rejects ubuntu@26.04 here,
+# and the alternative it accepts, ubuntu@devel, resolves to 27.04.
 
-# The only supported platform. The OCaml and Poly/ML binaries are built
-# against Ubuntu 26.04's glibc and are not expected to run on older bases.
+# Only amd64 is supported: the OCaml and Poly/ML binaries target 26.04 glibc.
 platforms:
   amd64:
     build-on: [amd64]
@@ -37,9 +34,8 @@ parts:
       craftctl default
 
       cd "$CRAFT_PART_SRC"
-      # VERSION pins the upstream commit to build. Renovate moves the pin to
-      # the tip of upstream main; a full history is pulled above, so the
-      # commit is always available.
+      # VERSION pins the upstream commit. Renovate tracks upstream main; the
+      # full history fetched above makes every pinned commit available.
       VERSION=$(cat "$CRAFT_PROJECT_DIR/VERSION")
       : "${VERSION:?VERSION file is empty}"
       git -c advice.detachedHead=false checkout --detach "$VERSION"
@@ -57,78 +53,63 @@ parts:
       - wget
       - zlib1g-dev
       - ca-certificates
-      # Isabelle's build-time JVM is headless but still initializes AWT
-      # fonts; minimal containers have none and the heap build crashes with
-      # "Fontconfig head is null".
+      # Isabelle's headless JVM still initializes AWT fonts; without these the
+      # heap build fails with "Fontconfig head is null".
       - fontconfig
       - fonts-dejavu-core
     override-build: |
       set -eu
 
       cd "$CRAFT_PART_SRC"
-      # Upstream tags every revision as 1.60, so the commit is the only
-      # thing that distinguishes builds. Tag every SDK revision with its
-      # exact tlapm commit.
-      #
-      # The prefix is the project's `version` (1.60). It must be read with
-      # `craftctl get`: CRAFT_PROJECT_VERSION is only substituted into the
-      # YAML when the project is rendered, so it is not in the build
-      # environment, and the ${VAR:?} form is not substituted at render time
-      # at all.
+      # Upstream tags every revision 1.60, so append the exact commit to the
+      # project version. Read it with `craftctl get version`:
+      # CRAFT_PROJECT_VERSION is not set in the build environment.
       VERSION_PREFIX=$(craftctl get version)
       : "${VERSION_PREFIX:?project version prefix is empty}"
       craftctl set version="${VERSION_PREFIX}.$(git rev-parse --short=12 HEAD)"
 
-      # Upstream's default build downloads its pinned Z3 binary (deps/z3)
-      # and installs it into the backend path where tlapm looks for it.
-      # Keep that so the SDK ships the same Z3 as upstream.
+      # Upstream's build downloads its pinned Z3 and installs it where tlapm
+      # looks for it; keep that so the SDK ships the same Z3 as upstream.
 
-      # Isabelle-test is an ~4GB throwaway copy of the Isabelle tree that the
-      # upstream build creates but never installs or consumes. Skip it to
-      # keep build disk usage and time down (upstream keeps it for debugging).
-      # The edits are line-anchored so nothing else in dune.mk changes, and
-      # asserted below; the relocation check at the end still proves the
-      # installed Isabelle backend works.
+      # Skip the ~4GB Isabelle-test copy that upstream's build creates but never
+      # consumes. The edits are line-anchored and asserted below; the
+      # relocation check still verifies the installed backend.
       sed -i '/(dir "Isabelle-test")/d' deps/isabelle/dune
       sed -i '/^all:/ s/ *\$(ISABELLE_TEST)//' deps/isabelle/dune.mk
       sed -i 's/^\$(ISABELLE_DIR) \$(ISABELLE_TEST):/$(ISABELLE_DIR):/' deps/isabelle/dune.mk
       sed -i '/cp -r \$(ISABELLE_DIR) \$(ISABELLE_TEST)/d' deps/isabelle/dune.mk
-      # Assert the patch landed exactly. Note the abort form: a standalone
-      # `! grep` would not trigger errexit, so forbidden patterns use
-      # `grep ... && exit 1` instead.
+      # Assert the patch landed. Forbidden patterns use `grep && exit 1`
+      # because a standalone `! grep` does not trigger errexit.
       grep -q 'cp -r \$(ISABELLE_DIR) \$(ISABELLE_TEST)' deps/isabelle/dune.mk && exit 1
       grep -qE '^all:.*ISABELLE_TEST' deps/isabelle/dune.mk && exit 1
       grep -q 'Isabelle-test' deps/isabelle/dune && exit 1
       grep -q '^all: $(ISABELLE_DIR) $(ISABELLE_DIR)/src/TLA+ Isabelle-install$' deps/isabelle/dune.mk
       grep -q '^$(ISABELLE_DIR): $(ISABELLE_ARCHIVE)$' deps/isabelle/dune.mk
 
-      # Non-interactive opam. TLAPM main needs OCaml >= 5.1 (it uses
-      # Filename.temp_dir); Ubuntu 26.04's ocaml-system is 5.4.0, so take
-      # the compiler from the archive instead of building one with opam.
-      # Sandboxing is disabled: bwrap does not work in SDKcraft's LXD build
-      # environment (upstream's CI does the same).
+      # Non-interactive opam on the archive compiler (ocaml-system 5.4.0;
+      # TLAPM needs >= 5.1). Sandboxing is off because bwrap fails in
+      # SDKcraft's LXD build environment.
       export OPAMYES=1
       export OPAMROOT="$CRAFT_PART_BUILD/opam-root"
       mkdir -p "$CRAFT_PART_BUILD"
       opam init --disable-sandboxing -y
       opam switch create tlapm ocaml-system
       eval "$(opam env --switch tlapm)"
-      # --with-test matters: the test executables are part of dune's default
-      # alias, so ounit2 (a with-test dep) is required even to just build.
-      # This mirrors upstream's `make opam-deps` exactly.
+      # dune's default alias includes the test executables, so install
+      # with-test deps (ounit2) even for a plain build. Mirrors upstream
+      # `make opam-deps`.
       opam install ./ --deps-only --with-test --working-dir
-      # TLAPM's default alias also builds the optional LSP executable. With
-      # OCaml 5 it is enabled, so its optional deps must be present or dune
-      # fails to resolve eio_main. This mirrors upstream's opam-deps-opt.
+      # The default alias builds tlapm_lsp under OCaml 5, so install its
+      # optional deps (eio_main) as upstream's opam-deps-opt does.
       opam install --yes eio_main lsp.1.27.0
 
-      # also downloads the pinned Isabelle2025 distribution and builds the
-      # Pure, TLA+, and Options heaps from the vendored Isabelle/TLA+ sources.
+      # Build tlapm; this also fetches Isabelle2025 and builds the Pure, TLA+,
+      # and Options heaps from the vendored sources.
       dune build
 
-      # Relocatable install, then run upstream's own release check: it
-      # unpacks the install to a hostile path (spaces, unicode), hides the
-      # build tree, and proves a theorem with BY Isa and rejects a false one.
+      # Relocatable install, then upstream's release check: unpack to a
+      # hostile path, hide the build tree, prove with BY Isa, and reject a
+      # false theorem.
       dune install --relocatable --prefix _build/tlapm
       (cd _build && tar -czf tlapm.tar.gz tlapm)
       bash test/TOOLS/check_relocated_release "$(pwd)/_build/tlapm.tar.gz" "$(pwd)/_build"
