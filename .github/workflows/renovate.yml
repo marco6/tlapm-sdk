@@ -1,7 +1,8 @@
 name: Renovate
 
 on:
-  # Scheduled runs use the Renovate GitHub App; this workflow is manual-only.
+  schedule:
+    - cron: "0 4 * * 1-5"
   workflow_dispatch:
 
 permissions:
